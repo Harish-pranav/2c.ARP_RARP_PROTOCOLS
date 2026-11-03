@@ -20,120 +20,127 @@ P
 ### server
 ```
 import socket
+
 s = socket.socket()
-s.bind(('localhost', 8000))
-s.listen(5)
-print("Server is listening...")
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(('localhost', 8001))
+
+s.listen(1)
+
+print("ARP Server waiting for client...")
 
 c, addr = s.accept()
-print(f"Connection established with {addr}")
+print("Client connected")
 
-address = {
-    "165.165.80.80": "6A:08:AA:C2",
-    "165.165.79.1": "8A:BC:E3:FA"
+ip = c.recv(1024).decode()
+
+print("Received IP Address:", ip)
+
+arp_table = {
+    "10.104.8.61": "FC:6D:77:8A:DF:F4",
+    "192.168.1.1": "AA:BB:CC:DD:EE:01",
+    "192.168.1.2": "AA:BB:CC:DD:EE:02"
 }
 
-while True:
-    ip = c.recv(1024).decode()
+if ip in arp_table:
+    mac = arp_table[ip]
+else:
+    mac = "IP Address not found"
 
-    if not ip:  
-        break
+c.send(mac.encode())
 
-    try:
-        mac = address[ip]  # Get the MAC address for the IP
-        print(f"IP: {ip} -> MAC: {mac}")
-        c.send(mac.encode())  
-    except KeyError:
-        print(f"IP: {ip} not found in ARP table.")
-        c.send("Not Found".encode())
+print("MAC Address:", mac)
+
 c.close()
 s.close()
 ```
 ### client
 ```
 import socket
-c = socket.socket()
-c.connect(('localhost', 8000))
 
-while True:
-    ip = input("Enter IP address to find MAC (or type 'exit' to quit): ")
+s = socket.socket()
 
-    if ip.lower() == "exit":  
-        break
+s.connect(('localhost', 8001))
 
-    c.send(ip.encode())
-    mac = c.recv(1024).decode()
-    print(f"MAC Address for {ip}: {mac}")
-c.close()
+ip = input("Enter IP Address: ")
+
+s.send(ip.encode())
+
+mac = s.recv(1024).decode()
+
+print("MAC Address:", mac)
+
+s.close()
 ```
 ## OUPUT - ARP
-### server
+### server & client:
 
-<img width="930" height="281" alt="Screenshot 2025-10-14 082203" src="https://github.com/user-attachments/assets/080751c0-756e-4602-8dee-10347546563e" />
-
-
-### client
-
-<img width="930" height="293" alt="Screenshot 2025-10-14 082253" src="https://github.com/user-attachments/assets/9dd8a27a-29b4-43c5-b629-ce138473d2e3" />
+<img width="1317" height="368" alt="image" src="https://github.com/user-attachments/assets/3a37449c-6afc-4af4-8da5-8249a3d2f5dc" />
 
 
 ## PROGRAM - RARP
 ### server
 ```
 import socket
+
 s = socket.socket()
-s.bind(('localhost', 8000))
-s.listen(5)
-print("Server is listening for RARP requests...")
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+s.bind(('localhost', 8002))
+s.listen(1)
+
+print("RARP Server waiting for client...")
+
 c, addr = s.accept()
-print(f"Connection established with {addr}")
+print("Client connected")
+
+mac = c.recv(1024).decode().strip().upper()
+
+print("Received MAC Address:", mac)
 
 rarp_table = {
-    "6A:08:AA:C2": "165.165.80.80",
-    "8A:BC:E3:FA": "165.165.79.1"
+    "FC:6D:77:8A:DF:F4": "10.104.8.61",
+    "AA:BB:CC:DD:EE:01": "192.168.1.1",
+    "AA:BB:CC:DD:EE:02": "192.168.1.2"
 }
 
-while True:
-    mac = c.recv(1024).decode()
+if mac in rarp_table:
+    ip = rarp_table[mac]
+else:
+    ip = "MAC Address not found"
 
-    if not mac:  
-        break
+c.send(ip.encode())
 
-    try:
-        ip = rarp_table[mac]  
-        print(f"MAC: {mac} -> IP: {ip}")
-        c.send(ip.encode())  
-    except KeyError:
-        print(f"MAC: {mac} not found in RARP table.")
-        c.send("Not Found".encode())
+print("IP Address:", ip)
+
 c.close()
 s.close()
 ```
 ### client
 ```
 import socket
-c = socket.socket()
-c.connect(('localhost', 8000))
 
-while True:
-    mac = input("Enter MAC address to find IP (or type 'exit' to quit): ")
-    if mac.lower() == "exit":  
-        break
-    c.send(mac.encode())
-    ip = c.recv(1024).decode()
-    print(f"IP Address for {mac}: {ip}")
-c.close()
+s = socket.socket()
+
+s.connect(('localhost', 8002))
+
+mac = input("Enter MAC Address: ").strip().upper()
+
+s.send(mac.encode())
+
+ip = s.recv(1024).decode()
+
+print("IP Address:", ip)
+
+s.close()
 
 ```
 
 
 ## OUPUT -RARP
-### server
-<img width="935" height="251" alt="Screenshot 2025-10-14 083139" src="https://github.com/user-attachments/assets/bcca2064-da07-4bc0-b4e9-2b8345c23948" />
+### server & client :
 
-### client
-<img width="940" height="260" alt="Screenshot 2025-10-14 083225" src="https://github.com/user-attachments/assets/3e307541-8e6d-4e6d-9504-b8d847a1382c" />
-
+<img width="1326" height="335" alt="image" src="https://github.com/user-attachments/assets/c68ecd9b-be71-4e86-9deb-7a91d773c35c" />
 
 ## RESULT
 Thus, the python program for simulating ARP protocols using TCP was successfully 
